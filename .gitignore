@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Numba кэш
+__pycache__/*.nbi
+__pycache__/*.nbc
+
+# Виртуальное окружение
+gifgen/
+venv/
+.venv/
+
+# Результаты и датасеты (генерируются на лету)
+results/
+synthetic_dataset/
+output/
+
+# Streamlit
+.streamlit/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# ffmpeg путь (если храните локально)
+_ff/
