@@ -1,3 +1,3 @@
-прокладка маршрута по алгоритму line following with vision cone
+РїСЂРѕРєР»Р°РґРєР° РјР°СЂС€СЂСѓС‚Р° РїРѕ Р°Р»РіРѕСЂРёС‚РјСѓ line following with vision cone
 streamlit run train.py
-запускает веб интерфейс
+Р·Р°РїСѓСЃРєР°РµС‚ РІРµР± РёРЅС‚РµСЂС„РµР№СЃ
