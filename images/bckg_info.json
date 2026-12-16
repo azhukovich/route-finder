@@ -1,0 +1,22 @@
+[
+    {
+        "name": "Минск → Москва",
+        "image": "images/background1.png",
+        "start": [525, 851],
+        "end": [2199, 693],
+        "output": "results/minsk_moscow.mp4",
+        "distance_km": 700,
+        "time_min": 540,
+        "n_frames": 100
+    },
+    {
+        "name": "Париж → Берлин",
+        "image": "images/background2.png",
+        "start": [677, 963],
+        "end": [1546, 577],
+        "output": "results/paris_berlin.mp4",
+        "distance_km": 1050,
+        "time_min": 480,
+        "n_frames": 120
+    }
+]

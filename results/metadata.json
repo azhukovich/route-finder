@@ -1,0 +1,40 @@
+[
+  {
+    "image": "images/background1.png",
+    "start_point": [
+      525,
+      851
+    ],
+    "end_point": [
+      2199,
+      693
+    ],
+    "output": "results/minsk_moscow.mp4",
+    "n_frames": 100,
+    "path_points": 570,
+    "skeleton_time_sec": 2.32,
+    "video_time_sec": 25.98,
+    "total_time_sec": 28.4,
+    "file_size_mb": 1.14,
+    "name": "Минск → Москва"
+  },
+  {
+    "image": "images/background2.png",
+    "start_point": [
+      300,
+      600
+    ],
+    "end_point": [
+      1800,
+      500
+    ],
+    "output": "results/paris_berlin.mp4",
+    "n_frames": 120,
+    "path_points": 738,
+    "skeleton_time_sec": 1.83,
+    "video_time_sec": 20.14,
+    "total_time_sec": 22.03,
+    "file_size_mb": 1.11,
+    "name": "Париж → Берлин"
+  }
+]
