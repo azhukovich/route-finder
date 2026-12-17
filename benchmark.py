@@ -2,6 +2,7 @@
 benchmark.py - Простой бенчмарк алгоритма поиска пути.
 """
 
+import json
 import tempfile
 import time
 from pathlib import Path
@@ -63,7 +64,12 @@ def compute_metrics(found_path, gt_points):
 
 
 def generate_html_report(df, output_path="benchmark_report.html"):
-    """Генерирует красивый HTML-отчёт из DataFrame."""
+    """Генерирует HTML-отчёт из шаблона."""
+    # Путь к шаблону (относительно этого файла)
+    template_path = Path(__file__).parent / "templates" / "report.html"
+
+    with open(template_path, "r", encoding="utf-8") as f:
+        html = f.read()
 
     # Сводные метрики
     total = len(df)
@@ -72,17 +78,18 @@ def generate_html_report(df, output_path="benchmark_report.html"):
     avg_error = df["avg_error_px"].mean()
     avg_time = df["time_sec"].mean()
 
-    # Данные для графика покрытия по seed
-    coverage_data = df[["seed", "coverage"]].to_dict("records")
-    coverage_labels = [str(r["seed"]) for r in coverage_data]
-    coverage_values = [round(r["coverage"] * 100, 1) for r in coverage_data]
+    # Цветовые классы для метрик
+    success_class = "good" if success_rate >= 80 else "bad"
+    coverage_class = "good" if avg_coverage >= 80 else "warn"
+    error_class = "good" if avg_error < 15 else "bad"
 
-    # Данные для графика времени
-    time_data = df[["seed", "time_sec"]].to_dict("records")
-    time_labels = [str(r["seed"]) for r in time_data]
-    time_values = [round(r["time_sec"], 3) for r in time_data]
+    # Данные для графиков (JSON-строки)
+    coverage_labels = json.dumps([str(int(s)) for s in df["seed"]])
+    coverage_values = json.dumps([round(c * 100, 1) for c in df["coverage"]])
+    time_labels = json.dumps([str(int(s)) for s in df["seed"]])
+    time_values = json.dumps([round(t, 3) for t in df["time_sec"]])
 
-    # Таблица результатов (топ-20 по ошибке)
+    # Таблица худших 20
     table_rows = ""
     for _, row in df.nlargest(20, "avg_error_px").iterrows():
         status_icon = "✅" if row["success"] else "❌"
@@ -95,256 +102,26 @@ def generate_html_report(df, output_path="benchmark_report.html"):
             <td>{status_icon}</td>
         </tr>"""
 
-    html = f"""<!DOCTYPE html>
-<html lang="ru">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>📊 Benchmark Report</title>
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<style>
-  :root {{
-    --bg: #0f172a;
-    --bg-card: #1e293b;
-    --text: #e2e8f0;
-    --text-muted: #94a3b8;
-    --accent: #38bdf8;
-    --accent-2: #a78bfa;
-    --success: #22c55e;
-    --danger: #ef4444;
-    --warning: #eab308;
-    --border: #334155;
-  }}
-  * {{ margin: 0; padding: 0; box-sizing: border-box; }}
-  body {{
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    background: var(--bg);
-    color: var(--text);
-    line-height: 1.6;
-    padding: 2rem 1rem;
-  }}
-  .container {{ max-width: 1200px; margin: 0 auto; }}
-  header {{
-    text-align: center;
-    padding: 2rem 0;
-    border-bottom: 1px solid var(--border);
-    margin-bottom: 2rem;
-  }}
-  header h1 {{
-    font-size: 2.5rem;
-    background: linear-gradient(135deg, var(--accent), var(--accent-2));
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    margin-bottom: 0.5rem;
-  }}
-  header p {{ color: var(--text-muted); }}
-  
-  .metrics {{
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 1rem;
-    margin-bottom: 2rem;
-  }}
-  .metric-card {{
-    background: var(--bg-card);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 1.5rem;
-    text-align: center;
-    transition: transform 0.2s;
-  }}
-  .metric-card:hover {{ transform: translateY(-2px); }}
-  .metric-label {{
-    color: var(--text-muted);
-    font-size: 0.9rem;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    margin-bottom: 0.5rem;
-  }}
-  .metric-value {{
-    font-size: 2.2rem;
-    font-weight: 700;
-    color: var(--accent);
-  }}
-  .metric-value.good {{ color: var(--success); }}
-  .metric-value.bad {{ color: var(--danger); }}
-  .metric-value.warn {{ color: var(--warning); }}
-  
-  .charts {{
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 1.5rem;
-    margin-bottom: 2rem;
-  }}
-  .chart-card {{
-    background: var(--bg-card);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 1.5rem;
-  }}
-  .chart-card h3 {{
-    color: var(--accent);
-    margin-bottom: 1rem;
-    font-size: 1.1rem;
-  }}
-  
-  .table-section {{
-    background: var(--bg-card);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 1.5rem;
-    overflow-x: auto;
-  }}
-  .table-section h3 {{
-    color: var(--accent-2);
-    margin-bottom: 1rem;
-  }}
-  table {{
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.9rem;
-  }}
-  th, td {{
-    padding: 0.7rem 1rem;
-    text-align: left;
-    border-bottom: 1px solid var(--border);
-  }}
-  th {{
-    background: var(--bg);
-    color: var(--accent);
-    text-transform: uppercase;
-    font-size: 0.8rem;
-    letter-spacing: 1px;
-  }}
-  tr:hover td {{ background: rgba(56, 189, 248, 0.05); }}
-  
-  footer {{
-    text-align: center;
-    color: var(--text-muted);
-    padding: 2rem 0 1rem;
-    margin-top: 2rem;
-    border-top: 1px solid var(--border);
-    font-size: 0.9rem;
-  }}
-  
-  @media (max-width: 768px) {{
-    .charts {{ grid-template-columns: 1fr; }}
-    header h1 {{ font-size: 1.8rem; }}
-  }}
-</style>
-</head>
-<body>
-<div class="container">
-  <header>
-    <h1>📊 Benchmark Report</h1>
-    <p>Алгоритм: Vision Cone · {total} тестовых картинок</p>
-  </header>
-  
-  <div class="metrics">
-    <div class="metric-card">
-      <div class="metric-label">Успешность</div>
-      <div class="metric-value {"good" if success_rate >= 80 else "bad"}">{success_rate:.1f}%</div>
-    </div>
-    <div class="metric-card">
-      <div class="metric-label">Покрытие</div>
-      <div class="metric-value {"good" if avg_coverage >= 80 else "warn"}">{avg_coverage:.1f}%</div>
-    </div>
-    <div class="metric-card">
-      <div class="metric-label">Средняя ошибка</div>
-      <div class="metric-value {"good" if avg_error < 15 else "bad"}">{avg_error:.2f}px</div>
-    </div>
-    <div class="metric-card">
-      <div class="metric-label">Время/картинку</div>
-      <div class="metric-value">{avg_time:.3f}s</div>
-    </div>
-  </div>
-  
-  <div class="charts">
-    <div class="chart-card">
-      <h3>🎯 Покрытие по тестам (%)</h3>
-      <canvas id="coverageChart"></canvas>
-    </div>
-    <div class="chart-card">
-      <h3>⚡ Время выполнения (сек)</h3>
-      <canvas id="timeChart"></canvas>
-    </div>
-  </div>
-  
-  <div class="table-section">
-    <h3>📋 Худшие 20 результатов (по ошибке)</h3>
-    <table>
-      <thead>
-        <tr>
-          <th>Seed</th>
-          <th>Покрытие</th>
-          <th>Ошибка</th>
-          <th>Время</th>
-          <th>Статус</th>
-        </tr>
-      </thead>
-      <tbody>
-        {table_rows}
-      </tbody>
-    </table>
-  </div>
-  
-  <footer>
-    <p>Сгенерировано {pd.Timestamp.now().strftime("%Y-%m-%d %H:%M")} · Vision Cone Algorithm</p>
-  </footer>
-</div>
+    # Заменяем плейсхолдеры
+    replacements = {
+        "{{TOTAL}}": str(total),
+        "{{SUCCESS_RATE}}": f"{success_rate:.1f}",
+        "{{SUCCESS_CLASS}}": success_class,
+        "{{AVG_COVERAGE}}": f"{avg_coverage:.1f}",
+        "{{COVERAGE_CLASS}}": coverage_class,
+        "{{AVG_ERROR}}": f"{avg_error:.2f}",
+        "{{ERROR_CLASS}}": error_class,
+        "{{AVG_TIME}}": f"{avg_time:.3f}",
+        "{{COVERAGE_LABELS}}": coverage_labels,
+        "{{COVERAGE_VALUES}}": coverage_values,
+        "{{TIME_LABELS}}": time_labels,
+        "{{TIME_VALUES}}": time_values,
+        "{{TABLE_ROWS}}": table_rows,
+        "{{TIMESTAMP}}": pd.Timestamp.now().strftime("%Y-%m-%d %H:%M"),
+    }
 
-<script>
-  const ctx1 = document.getElementById('coverageChart').getContext('2d');
-  new Chart(ctx1, {{
-    type: 'bar',
-    data: {{
-      labels: {coverage_labels},
-      datasets: [{{
-        label: 'Покрытие (%)',
-        data: {coverage_values},
-        backgroundColor: 'rgba(56, 189, 248, 0.6)',
-        borderColor: '#38bdf8',
-        borderWidth: 1,
-        borderRadius: 4,
-      }}]
-    }},
-    options: {{
-      responsive: true,
-      plugins: {{ legend: {{ display: false }} }},
-      scales: {{
-        y: {{ beginAtZero: true, max: 100, grid: {{ color: '#334155' }} }},
-        x: {{ grid: {{ display: false }} }}
-      }}
-    }}
-  }});
-  
-  const ctx2 = document.getElementById('timeChart').getContext('2d');
-  new Chart(ctx2, {{
-    type: 'line',
-    data: {{
-      labels: {time_labels},
-      datasets: [{{
-        label: 'Время (с)',
-        data: {time_values},
-        borderColor: '#a78bfa',
-        backgroundColor: 'rgba(167, 139, 250, 0.1)',
-        fill: true,
-        tension: 0.3,
-        pointRadius: 2,
-      }}]
-    }},
-    options: {{
-      responsive: true,
-      plugins: {{ legend: {{ display: false }} }},
-      scales: {{
-        y: {{ beginAtZero: true, grid: {{ color: '#334155' }} }},
-        x: {{ grid: {{ display: false }} }}
-      }}
-    }}
-  }});
-</script>
-</body>
-</html>"""
+    for placeholder, value in replacements.items():
+        html = html.replace(placeholder, value)
 
     with open(output_path, "w", encoding="utf-8") as f:
         f.write(html)
