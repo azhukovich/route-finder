@@ -66,7 +66,7 @@ def compute_metrics(found_path, gt_points):
 def generate_html_report(df, output_path="benchmark_report.html"):
     """Генерирует HTML-отчёт из шаблона."""
     # Путь к шаблону (относительно этого файла)
-    template_path = Path(__file__).parent / "templates" / "report.html"
+    template_path = Path(__file__).parent / "res" / "templates" / "report.html"
 
     with open(template_path, "r", encoding="utf-8") as f:
         html = f.read()

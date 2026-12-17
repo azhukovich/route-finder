@@ -62,6 +62,7 @@ jobs:
           mkdir -p pages
           cp benchmark_report.html pages/
           cp benchmark_report.csv pages/
+          cp res/index.html pages/
           # Добавьте сюда другие файлы, которые нужны на Pages          
 
       - name: Setup Pages
