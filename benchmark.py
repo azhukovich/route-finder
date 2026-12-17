@@ -2,6 +2,7 @@
 benchmark.py - Простой бенчмарк алгоритма поиска пути.
 """
 
+import tempfile
 import time
 from pathlib import Path
 
@@ -71,12 +72,13 @@ def run_benchmark(num_images=100, save_path="benchmark_report.csv"):
         img, start, end, gt_points = generate_test_image(seed)
 
         # Сохраняем временно
-        tmp_path = f"/tmp/test_{seed}.png"
+        tmp_dir = Path(tempfile.gettempdir())
+        tmp_path = tmp_dir / f"test_{seed}.png"
         cv2.imwrite(tmp_path, img)
 
         t0 = time.time()
         try:
-            path = find_path_vision_cone(tmp_path, start, end)[0]
+            path = find_path_vision_cone(tmp_path, start, end)
             elapsed = time.time() - t0
 
             metrics = compute_metrics(path, gt_points)
