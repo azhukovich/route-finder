@@ -76,7 +76,7 @@ def run_benchmark(num_images=100, save_path="benchmark_report.csv"):
 
         t0 = time.time()
         try:
-            path, _ = find_path_vision_cone(tmp_path, start, end)
+            path = find_path_vision_cone(tmp_path, start, end)[0]
             elapsed = time.time() - t0
 
             metrics = compute_metrics(path, gt_points)
