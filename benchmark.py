@@ -9,6 +9,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 import pandas as pd
+
 from generator import find_path_vision_cone
 
 
@@ -59,88 +60,6 @@ def compute_metrics(found_path, gt_points):
         "avg_error_px": round(avg_error, 2),
         "success": success,
     }
-
-
-def run_benchmark(num_images=100, save_path="benchmark_report.csv"):
-    """Запускает бенчмарк."""
-    print(f"🧪 Запуск бенчмарка на {num_images} картинках...")
-
-    results = []
-    total_start = time.time()
-
-    for seed in range(num_images):
-        img, start, end, gt_points = generate_test_image(seed)
-
-        # Сохраняем временно
-        tmp_dir = Path(tempfile.gettempdir())
-        tmp_path = tmp_dir / f"test_{seed}.png"
-        cv2.imwrite(tmp_path, img)
-
-        t0 = time.time()
-        try:
-            path = find_path_vision_cone(tmp_path, start, end)
-            elapsed = time.time() - t0
-
-            metrics = compute_metrics(path, gt_points)
-            metrics["seed"] = seed
-            metrics["time_sec"] = round(elapsed, 3)
-            results.append(metrics)
-
-            status = "✅" if metrics["success"] else "⚠️ "
-            print(
-                f"{status} seed={seed:3d} | coverage={metrics['coverage'] * 100:5.1f}% | error={metrics['avg_error_px']:6.2f}px | time={elapsed:.3f}s"
-            )
-
-        except Exception as e:
-            elapsed = time.time() - t0
-            results.append(
-                {
-                    "seed": seed,
-                    "coverage": 0.0,
-                    "avg_error_px": 999.0,
-                    "success": False,
-                    "time_sec": round(elapsed, 3),
-                    "error": str(e),
-                }
-            )
-            print(f"❌ seed={seed}: {e}")
-
-    total_time = time.time() - total_start
-
-    # Сводка
-    df = pd.DataFrame(results)
-    print(f"\n{'=' * 60}")
-    print(f"📊 РЕЗУЛЬТАТЫ")
-    print(f"{'=' * 60}")
-    print(f"Всего: {len(df)}")
-    print(f"Успешность: {df['success'].mean() * 100:.1f}%")
-    print(f"Покрытие (среднее): {df['coverage'].mean() * 100:.1f}%")
-    print(f"Ошибка (средняя): {df['avg_error_px'].mean():.2f}px")
-    print(f"Время (среднее): {df['time_sec'].mean():.3f}s")
-    print(f"Общее время: {total_time:.1f}s")
-    print(f"{'=' * 60}")
-
-    # Сохраняем CSV
-    if save_path:
-        df.to_csv(save_path, index=False)
-        print(f"Отчёт сохранён: {save_path}")
-
-        # Генерируем HTML-отчёт
-        html_path = save_path.replace(".csv", ".html")
-        generate_html_report(df, html_path)
-
-    return df
-
-
-if __name__ == "__main__":
-    import argparse
-
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--num", type=int, default=100)
-    parser.add_argument("--save", default="benchmark_report.csv")
-    args = parser.parse_args()
-
-    run_benchmark(args.num, args.save)
 
 
 def generate_html_report(df, output_path="benchmark_report.html"):
@@ -432,3 +351,85 @@ def generate_html_report(df, output_path="benchmark_report.html"):
 
     print(f"💾 HTML-отчёт сохранён: {output_path}")
     return output_path
+
+
+def run_benchmark(num_images=100, save_path="benchmark_report.csv"):
+    """Запускает бенчмарк."""
+    print(f"🧪 Запуск бенчмарка на {num_images} картинках...")
+
+    results = []
+    total_start = time.time()
+
+    for seed in range(num_images):
+        img, start, end, gt_points = generate_test_image(seed)
+
+        # Сохраняем временно
+        tmp_dir = Path(tempfile.gettempdir())
+        tmp_path = tmp_dir / f"test_{seed}.png"
+        cv2.imwrite(tmp_path, img)
+
+        t0 = time.time()
+        try:
+            path = find_path_vision_cone(tmp_path, start, end)
+            elapsed = time.time() - t0
+
+            metrics = compute_metrics(path, gt_points)
+            metrics["seed"] = seed
+            metrics["time_sec"] = round(elapsed, 3)
+            results.append(metrics)
+
+            status = "✅" if metrics["success"] else "⚠️ "
+            print(
+                f"{status} seed={seed:3d} | coverage={metrics['coverage'] * 100:5.1f}% | error={metrics['avg_error_px']:6.2f}px | time={elapsed:.3f}s"
+            )
+
+        except Exception as e:
+            elapsed = time.time() - t0
+            results.append(
+                {
+                    "seed": seed,
+                    "coverage": 0.0,
+                    "avg_error_px": 999.0,
+                    "success": False,
+                    "time_sec": round(elapsed, 3),
+                    "error": str(e),
+                }
+            )
+            print(f"❌ seed={seed}: {e}")
+
+    total_time = time.time() - total_start
+
+    # Сводка
+    df = pd.DataFrame(results)
+    print(f"\n{'=' * 60}")
+    print(f"📊 РЕЗУЛЬТАТЫ")
+    print(f"{'=' * 60}")
+    print(f"Всего: {len(df)}")
+    print(f"Успешность: {df['success'].mean() * 100:.1f}%")
+    print(f"Покрытие (среднее): {df['coverage'].mean() * 100:.1f}%")
+    print(f"Ошибка (средняя): {df['avg_error_px'].mean():.2f}px")
+    print(f"Время (среднее): {df['time_sec'].mean():.3f}s")
+    print(f"Общее время: {total_time:.1f}s")
+    print(f"{'=' * 60}")
+
+    # Сохраняем CSV
+    if save_path:
+        df.to_csv(save_path, index=False)
+        print(f"Отчёт сохранён: {save_path}")
+
+        # Генерируем HTML-отчёт
+        html_path = save_path.replace(".csv", ".html")
+        generate_html_report(df, html_path)
+
+    return df
+
+
+if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--num", type=int, default=100)
+    parser.add_argument("--save", default="benchmark_report.csv")
+    args = parser.parse_args()
+
+    run_benchmark(args.num, args.save)
